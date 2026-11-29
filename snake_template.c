@@ -123,12 +123,12 @@ void spawn_food(){
 
 void winning_state(){
     game_won = 1;
-    printf("You Win! Final Score: %d, Turns: %d\n", score, turn);
+    // printf("You Win! Final Score: %d, Turns: %d\n", score, turn); moved to main
 }
 
 void losing_state(){
     game_over = 1;
-    printf("Game Over! Final Score: %d, Turns: %d\n", score, turn);
+    // printf("Game Over! Final Score: %d, Turns: %d\n", score, turn); moved to main
 }
 
 // function for collision? not sure if tama logic double check later.
@@ -141,7 +141,8 @@ int hit_border(int r, int c){
 }
 
 int hit_body(int r, int c){
-    for (int l = 1; l < length; l++){
+    // dont include tail
+    for (int l = 1; l < length - 1; l++){
         if (r == snake_coord[l * 2] && c == snake_coord[l * 2 + 1]){
             return 1;
         }
@@ -149,12 +150,13 @@ int hit_body(int r, int c){
     return 0;
 }
 
-int check_if_eaten(){
-    if (snake_coord[0] == food_r && snake_coord[1] == food_c) {
-        return 1;
-    } else {
-        return 0;
-    }
+int check_if_eaten(int r, int c){
+    // if (snake_coord[0] == food_r && snake_coord[1] == food_c) {
+    //     return 1;
+    // } else {
+    //     return 0;
+    // }
+    return (r == food_r && c == food_c);
 }
 
 void slither(int dir_r, int dir_c) {
@@ -162,12 +164,12 @@ void slither(int dir_r, int dir_c) {
     int next_r = snake_coord[0] + dir_r;
     int next_c  = snake_coord[1] + dir_c;
     if (hit_border(next_r, next_c) == 1 || hit_body(next_r, next_c) == 1) {
-        printf("Invalid Move\n");
+        // printf("Invalid Move\n"); not invalid? losing move e
         losing_state();
         return;
     }
 
-    int food_eaten = check_if_eaten(); // check if new head coord == food coord
+    int food_eaten = check_if_eaten(next_r, next_c); // check if new head coord == food coord
     int prev_length = length;
     int tail_r = snake_coord[(prev_length - 1) * 2];
     int tail_c = snake_coord[(prev_length - 1) * 2 + 1];
@@ -215,8 +217,8 @@ void draw_horiz_border() {
 
 void draw_state() {
     clear_board();
-    insert_snake();
     insert_food(food_r, food_c);
+    insert_snake(); // snake after food to avoid erasing head if on food
     draw_horiz_border();
     for (int r = 0; r < ROWS; r++) {
         printf("%c",'|');
@@ -319,10 +321,17 @@ int main() {
         if (move == 'D') {
             slither(0, 1);
         }
+        draw_state();
+
+        if (game_won) {
+            printf("Congratulations! Your snake has reached length 8!\n");
+        }
+        else if (game_over) {
+            printf("Game over\n");
+        }
         if (game_over == 1 || game_won == 1) {
             break;
         }
-        draw_state();
     }
 
     return 0;
