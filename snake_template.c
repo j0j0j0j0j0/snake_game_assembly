@@ -24,7 +24,10 @@
 
 char board[ROWS * COLS];
 int snake_coord[2 * MAX_SNAKE_LEN] = {3,3,3,2,3,1};
-int food_coord[2 * MAX_SNAKE_LEN - INIT_SNAKE_LEN] = {0,0,0,0,0,0,0,0,0,0,0,0,0};
+// int food_coord[2 * MAX_SNAKE_LEN - INIT_SNAKE_LEN] = {0,0,0,0,0,0,0,0,0,0,0,0,0};
+int food_r = 3;
+int food_c = 5;
+int seed = 676767; // change if you want.
 
 // GLOBAL STATES
 int length = INIT_SNAKE_LEN;
@@ -71,6 +74,18 @@ void insert_snake() {
     }
 }
 
+int black_box_seed_mixing(int s) { // can be changed in risc-v
+    s = s * 59274835 + 12345 + 67; // haha 67
+    s = s ^ (s >> 6);
+    s = s * 512452;
+    s = s ^ (s >> 7);
+
+    if (s < 0){
+        s = -s;
+    }
+    return s;
+}
+
 void insert_food(int food_r, int food_c) {
     // inserts food at r, c (pano ba randomization sa risc-v?)
     if (food_r >= 0 && food_c >= 0 && food_r < ROWS && food_c < COLS){
@@ -78,10 +93,32 @@ void insert_food(int food_r, int food_c) {
     }
 }
 
+int is_occupied(int r, int c) {
+    // for food spawning mechanic, check if the cell already has a snake body.
+    for (int l = 0; l < length; l++){
+        if (r == snake_coord[l * 2] && c == snake_coord[l * 2 + 1]){
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void spawn_food(){
     // TODO
     // call insert food after eating the current food
     // Figure out how to find a cell to spawn the food
+
+    for (int tries = 0; tries < ROWS * COLS; tries++) {
+        seed = black_box_seed_mixing(seed);
+        int r = seed & 7;
+        int c = (seed >> 3) & 7;
+
+        if (!is_occupied(r, c)) {
+            food_r = r;
+            food_c = c;
+            return;
+        }
+    }
 }
 
 void winning_state(){
@@ -96,7 +133,7 @@ void losing_state(){
 
 // function for collision? not sure if tama logic double check later.
 int hit_border(int r, int c){
-    if (r < 0 || r > ROWS || c < 0 || c > COLS){
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS){
         return 1;
     } else {
         return 0;
@@ -112,6 +149,14 @@ int hit_body(int r, int c){
     return 0;
 }
 
+int check_if_eaten(){
+    if (snake_coord[0] == food_r && snake_coord[1] == food_c) {
+        return 1;
+    } else {
+        return 0;
+    }
+}
+
 void slither(int dir_r, int dir_c) {
     // TODO: add logic for collision (body or food)
     int next_r = snake_coord[0] + dir_r;
@@ -122,38 +167,40 @@ void slither(int dir_r, int dir_c) {
         return;
     }
 
+    int food_eaten = check_if_eaten(); // check if new head coord == food coord
+    int prev_length = length;
+    int tail_r = snake_coord[(prev_length - 1) * 2];
+    int tail_c = snake_coord[(prev_length - 1) * 2 + 1];
+
+    if (food_eaten == 1 && length < MAX_SNAKE_LEN){
+        length++;
+        score++;
+    }
+
     // shifts every succeeding body segment
-    for (int i = 2 * length - 2; i > 0; i -= 2) {
+    for (int i = 2 * prev_length - 2; i > 0; i -= 2) {
         snake_coord[i] = snake_coord[i - 2];
         snake_coord[i + 1] = snake_coord[i - 1];
     }
     // moves head in specified dir
-    snake_coord[0] += dir_r;
-    snake_coord[1] += dir_c;
+    snake_coord[0] = next_r;
+    snake_coord[1] = next_c;
+
+    if (food_eaten == 1 && prev_length < MAX_SNAKE_LEN){
+        snake_coord[prev_length * 2] = tail_r;
+        snake_coord[prev_length * 2 + 1] = tail_c;
+    }
 
     head_symbol = direction_symbol(dir_r, dir_c);
+    turn++;
 
-    bool food_eaten = false; // check if new head coord == food coord
-
-    if (food_eaten){
-        if (length < MAX_SNAKE_LEN){
-            length++;
-        }
-
-        score++;
-
-        if (length  >=  MAX_SNAKE_LEN){
+    if (length  >=  MAX_SNAKE_LEN){
             winning_state();
             return;
         }
 
-        // grow the snake
-
-        //
-
+    if (food_eaten == 1){
         spawn_food();
-    } else {
-        turn++;
     }
 }
 
@@ -169,6 +216,7 @@ void draw_horiz_border() {
 void draw_state() {
     clear_board();
     insert_snake();
+    insert_food(food_r, food_c);
     draw_horiz_border();
     for (int r = 0; r < ROWS; r++) {
         printf("%c",'|');
