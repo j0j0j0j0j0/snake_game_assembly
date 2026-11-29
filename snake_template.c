@@ -30,6 +30,8 @@ int food_coord[2 * MAX_SNAKE_LEN - INIT_SNAKE_LEN] = {0,0,0,0,0,0,0,0,0,0,0,0,0}
 int length = INIT_SNAKE_LEN;
 int score = 0;
 int turn = 0;
+int game_over = 0;
+int game_won = 0;
 char head_symbol = RIGHT_SYMBOL; //start the game with the snake facing right
 
 void clear_board() {
@@ -82,8 +84,43 @@ void spawn_food(){
     // Figure out how to find a cell to spawn the food
 }
 
+void winning_state(){
+    game_won = 1;
+    printf("You Win! Final Score: %d, Turns: %d\n", score, turn);
+}
+
+void losing_state(){
+    game_over = 1;
+    printf("Game Over! Final Score: %d, Turns: %d\n", score, turn);
+}
+
+// function for collision? not sure if tama logic double check later.
+int hit_border(int r, int c){
+    if (r < 0 || r > ROWS || c < 0 || c > COLS){
+        return 1;
+    } else {
+        return 0;
+    }
+}
+
+int hit_body(int r, int c){
+    for (int l = 1; l < length; l++){
+        if (r == snake_coord[l * 2] && c == snake_coord[l * 2 + 1]){
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void slither(int dir_r, int dir_c) {
     // TODO: add logic for collision (body or food)
+    int next_r = snake_coord[0] + dir_r;
+    int next_c  = snake_coord[1] + dir_c;
+    if (hit_border(next_r, next_c) == 1 || hit_body(next_r, next_c) == 1) {
+        printf("Invalid Move\n");
+        losing_state();
+        return;
+    }
 
     // shifts every succeeding body segment
     for (int i = 2 * length - 2; i > 0; i -= 2) {
@@ -93,39 +130,32 @@ void slither(int dir_r, int dir_c) {
     // moves head in specified dir
     snake_coord[0] += dir_r;
     snake_coord[1] += dir_c;
+
     head_symbol = direction_symbol(dir_r, dir_c);
 
     bool food_eaten = false; // check if new head coord == food coord
 
     if (food_eaten){
+        if (length < MAX_SNAKE_LEN){
+            length++;
+        }
+
         score++;
+
+        if (length  >=  MAX_SNAKE_LEN){
+            winning_state();
+            return;
+        }
+
         // grow the snake
 
         //
+
         spawn_food();
-    }
-
-    turn++;
-}
-
-// function for collision? not sure if tama logic double check later.
-bool hit_border(){
-    if (snake_coord[0] < 0 || snake_coord[0] > ROWS || snake_coord[1] < 0 || snake_coord[1] > COLS){
-        return true;
     } else {
-        return false;
+        turn++;
     }
 }
-
-bool hit_body(){
-    for (int l = 1; l < length; l++){
-        if (snake_coord[0] == snake_coord[l * 2] && snake_coord[1] == snake_coord[l * 2 + 1]){
-            return true;
-        }
-    }
-    return false;
-}
-//
 
 void draw_horiz_border() {
     printf("%c",'+');
@@ -241,7 +271,9 @@ int main() {
         if (move == 'D') {
             slither(0, 1);
         }
-        turn++;
+        if (game_over == 1 || game_won == 1) {
+            break;
+        }
         draw_state();
     }
 
