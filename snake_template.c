@@ -1,9 +1,8 @@
 #include <stdio.h>
 #include <stdbool.h>
 
-// SNAKE GAME RISC V TEMPLATE?
-// unfinished game logic
-// can print blank state
+// SNAKE GAME RISC V TEMPLATE
+// finished game logic VERIFY!
 // board is an array of 64 chars
 // cell (r,c) is at index r * 8 + c
 // length, score, turn are globals
@@ -22,20 +21,20 @@
 #define LEFT_SYMBOL  '<'
 #define RIGHT_SYMBOL '>'
 
+char line[64];
 char board[ROWS * COLS];
-int snake_coord[2 * MAX_SNAKE_LEN] = {3,3,3,2,3,1};
-// int food_coord[2 * MAX_SNAKE_LEN - INIT_SNAKE_LEN] = {0,0,0,0,0,0,0,0,0,0,0,0,0};
+int snake_coord[2 * MAX_SNAKE_LEN];
 int food_r = 3;
 int food_c = 5;
 int seed = 676767; // change if you want.
 
-// GLOBAL STATES
-int length = INIT_SNAKE_LEN;
-int score = 0;
-int turn = 0;
-int game_over = 0;
-int game_won = 0;
-char head_symbol = RIGHT_SYMBOL; //start the game with the snake facing right
+// GLOBAL STATES initialized in setup
+int length;
+int score;
+int turn;
+int game_over;
+int game_won;
+char head_symbol;
 
 void clear_board() {
     // writes empty board state
@@ -272,25 +271,84 @@ char read_move() {
     }
 }
 
+void read_line() {
+    // writes to global line excluding newline
+    int i = 0;
+    int ch = getchar();
+    while (ch != '\n' && ch != -1 && i < 63) {
+        line[i] = (char)ch;
+        i++;
+        ch = getchar();
+    }
+    line[i] = '\0';
+}
+
+int parse_digits(int *dest) {
+    // copies every digit character in global line into dest as int
+    // returns how many digits were found
+    int n = 0;
+    for (int i = 0; line[i] != '\0'; i++) {
+        if (line[i] >= '0' && line[i] <= '9') {
+            dest[n] = line[i] - '0';
+            n++;
+        }
+    }
+    return n;
+}
+
 void new_game_setup() {
     clear_board();
-    length = 3;
+    length = INIT_SNAKE_LEN;
     score = 0;
     turn = 0;
+    game_over = 0;
+    game_won = 0;
+    // there was probably no other way whwahwah
+    snake_coord[0] = 3;
+    snake_coord[1] = 3;
+    snake_coord[2] = 3;
+    snake_coord[3] = 2;
+    snake_coord[4] = 3;
+    snake_coord[5] = 1;
 
-    // Going left
-    int initial_direction_r = 0;
-    int initial_direction_c = 1;
-    //
-
-    // TODO
-    // place snake [(3,3),(3,2),(3,1)]
-    // use 1 array for new game and state setup?
+    head_symbol = RIGHT_SYMBOL;
+    spawn_food();
 }
 
 void state_setup(void) {
     clear_board();
-    // TODO
+    // assume valid inputs, checks can be ommited
+    score = 0;
+    turn = 0;
+    game_over = 0;
+    game_won = 0;
+
+    printf("Input Length: ");
+    read_line();
+    length = line[0] - '0';
+
+    printf("Input Snake Coordinates: ");
+    read_line();
+    parse_digits(snake_coord);
+
+    printf("Input Initial Snake Head Direction: ");
+    read_line();
+    if (line[0] == 'U') {
+        head_symbol = UP_SYMBOL;
+    } else if (line[0] == 'D') {
+        head_symbol = DOWN_SYMBOL;
+    } else if (line[0] == 'L') {
+        head_symbol = LEFT_SYMBOL;
+    } else {
+        head_symbol = RIGHT_SYMBOL;
+    }
+
+    printf("Input Initial Food Location (row, column): ");
+    read_line();
+    int food[2];
+    parse_digits(food);
+    food_r = food[0];
+    food_c = food[1];
 }
 
 int main() {
