@@ -30,6 +30,8 @@
 # [done] read_menu_choices()
 # [done] clear_board()
 # [done] black_box_seed_mixing()
+# [done] is_occupied()
+# [done] spawn_food()
 # ...
 
 .data
@@ -127,7 +129,64 @@ black_box_seed_mixing:
 		ret
 
 spawn_food:
-	#empty for now
+	addi sp, sp, -12
+	sw ra, 12(sp)
+	sw s0, 8(sp) # loop counter tries
+	sw s1, 4(sp) # r
+	sw s2, 0(sp) # c
+
+	li s0, 0 # int tries = 0
+	li t6, 64
+
+	spawned_food_for_loop:
+		bgq s0, t6, spawn_food_return
+
+		mv a0, s5 # give the seed to the function
+		jal ra, black_box_seed_mixing
+		mv s5, a0 # update the seed
+
+		# get r can be changed if you have a better way to get a value from (0 - 8)
+		li t0, 8 # use for remainder the get a guaranteed 0 - 8 value
+		rem s1, s5, t0
+		bge s1, zero, valid_r
+		add s1, s1, t0
+
+		valid_r: # goes to here if r is valid
+			# get c can be changed if you have a better way to get a value from (0 - 8)
+			div t1, s5, t0
+			rem s2, t1, t0
+			bge s2, zero, valid_c
+			add s2, s2, t0
+
+		valid_c: # goes to here if c is valid
+			# set variables to be given to is_occuiped
+			mv a0, s1
+			mv a1, s2
+			jal ra, is_occupied
+			bne a0, zero, spawn_food_retry
+
+			# update food_r and food_c
+			mv s3, s1
+			mv s4, s2
+
+			la t2, food_r
+			sw s3, 0(t2)
+			la t2, food_c
+			sw s4, 0(t2)
+
+			j spawn_food_return
+
+		spawn_food_retry:
+			addi s0, s0, 1 # add attempt tries++
+			j spawn_food_for_loop
+
+		spawn_food_return:
+			lw s2, 0(sp)
+			lw s1, 4(sp)
+			lw s0, 8(sp)
+			lw ra, 12(sp)
+			addi sp, sp, 12
+			ret
 
 new_game_setup:
 	# empty for now
