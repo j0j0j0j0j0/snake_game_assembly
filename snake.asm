@@ -25,6 +25,7 @@
 # [x] main
 # [x] foo
 # [x] gee
+##//still unsure if it works//##
 # [done] getchar()
 # [done] read_char()
 # [done] read_menu_choices()
@@ -33,9 +34,11 @@
 # [done] is_occupied()
 # [done] spawn_food()
 # [done] new_game_setup()
+# [done] read_line()
 # ...
 
 .data
+line:         .space 64
 board:        .space 64        # 1 byte per cell
 snake_coord:  .space 16        # 1 byte per coordinate int
 food_r:       .word 0
@@ -55,6 +58,54 @@ str_option2:  .asciz "[2] Start from a State\n"
 str_prompt:   .asciz "Choice: "
 
 .text
+
+parse_digits:
+	# empty for now
+
+read_line:
+	addi sp, sp, -12
+	sw ra, 8(sp)
+	sw s0, 4(sp) # variable int i
+	sw s1, 0(sp) # variable ch
+
+	la s2, line # s2 = line address
+	li s0, 0 # int i = 0
+
+	jal ra, get_char
+	mv s1, a0 # s1 = getchar()
+
+	read_line_while_loop:
+		#conditions
+		li t0, 10 # '\n'
+		beq s1, t0, read_line_return
+		li t0, -1
+		beq s1, t0, read_line_return
+		li t0, 63
+		bge s0, t0, read_line_return
+
+		#line[i] = (char)ch
+		add t1, s2, s0 # go to line[i]
+		sb t1, 0(t1) # line[i] = ch
+
+		# i++
+		addi s0, s0, 1
+
+		#ch = getchar()
+		jal ra, get_char
+		mv s1, a0
+
+		j read_line_while_loop
+
+	read_line_return:
+		# line[i] = '\0'
+		add t1, s2, s0 # go to line[i]
+		sb zero, 0(t0)
+
+		lw s1, 0(sp)
+		lw s2, 4(sp)
+		lw ra, 8(sp)
+		addi sp, sp, 12
+		ret
 
 state_setup:
 	# empty for now
