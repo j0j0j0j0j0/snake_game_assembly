@@ -37,6 +37,8 @@
 # [done?] read_line()
 # [done?] parse_digits()
 # [done?] state_setup()
+# [done?] idx()
+# [done?] insert_food()
 # ...
 
 .data
@@ -66,6 +68,50 @@ str_in_ishd:  .asciz "Input Initial Snake Head Direction: "
 str_in_ifl:   .asciz "Input Intital Food Location (row, column): "
 
 .text
+
+idx: # return row * COLS + col;
+	li t0, 8
+	mul t1, a0, t0
+	add a0, t1, a1
+	ret
+
+insert_food:
+	addi sp, sp, -16
+	sw ra, 12(sp)
+	sw s0, 8(sp)
+	sw s1, 4(sp) 
+	sw s2, 0(sp)
+
+	li t0, 8
+	
+	# conditions: (food_r >= 0 && food_c >= 0 && food_r < ROWS && food_c < COLS)
+	blt a0, zero, insert_food_return
+	blt a1, zero, insert_food_return
+	bge a0, t0, insert_food_return
+	bge a1, t0, insert_food_return
+
+	mv s1, a0
+	mv s2, a1
+
+	mv a0, s1
+	mv a1, s2
+	jal ra, idx
+
+	la s0, board
+	add t1, s0, a0 # board[idx] or board[row * COLS + col]
+	li t2, 42 # '*'
+	sb t2, 0(t1)
+
+	insert_food_return:
+		lw s2, 0(sp)
+		lw s1, 4(sp)
+		lw s0, 8(sp)
+		lw ra, 12(sp)
+		addi sp, sp, 16
+		ret
+
+draw_state:
+	#empty for now
 
 state_setup:
 	addi sp, sp, -24
