@@ -35,6 +35,7 @@
 # [done] spawn_food()
 # [done] new_game_setup()
 # [done] read_line()
+# [done] parse_digits()
 # ...
 
 .data
@@ -60,7 +61,53 @@ str_prompt:   .asciz "Choice: "
 .text
 
 parse_digits:
-	# empty for now
+	addi sp, sp, -16
+	sw ra, 12(sp)
+	sw s0, 8(sp) # variable int n
+	sw s1, 4(sp) # variable int i
+	sw s2, 0(sp) # variable dest
+
+	mv s3, a0
+	li s0, 0
+	li s1, 0
+	la s2, line
+
+	parse_digits_for_loop:
+		# condition
+		add t1, s2, s1 # go to line[i]
+		lb t1, 0(t1) # t1 = line[1]
+		beq t1, zero, parse_digits_return
+
+		# if condition
+		li t2, 48 # '0'
+		blt t1, t2, parse_digits_next_iter
+
+		li t3, 57 # '9'
+		bgt t1, t3, parse_digits_next_iter
+
+		# dest[n] = line[0] - '0'
+		sub t4, t1, t2 # t4 = line[i] - '0'
+		li t5, 4
+		mul t6, s0, t5 # get the offset n * 4
+		add t6, s3, t6
+		sw t4, 0(t6)
+
+		# n++
+		addi s0, s0, 1
+
+	parse_digits_next_iter:
+		addi s1, s1, 1
+		j parse_digits_loop
+
+	parse_digits_return:
+		mv a0, s0 # a0 = s0
+
+		lw s3, 0(sp)
+		lw s2, 4(sp)
+		lw s1, 8(sp)
+		lw ra, 12(sp)
+		addi sp, sp 16
+		ret
 
 read_line:
 	addi sp, sp, -12
