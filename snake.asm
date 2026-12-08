@@ -25,6 +25,9 @@
 # [x] main
 # [x] foo
 # [x] gee
+# [done] getchar()
+# [done] read_char()
+# [done] read_menu_choices()
 # ...
 
 .data
@@ -98,8 +101,6 @@ read_char:
 		addi sp, sp, 12
 		ret
 
-
-
 read_menu_choice:
 	addi sp, sp, -8
 	sw ra, 0(sp)
@@ -120,12 +121,30 @@ read_menu_choice:
 	li a7, 4
 	ecall
 
-	# print choice
-	la a0, str_prompt
-	li a7, 4
-	ecall
+	read_menu_choice_loop:
+		# print choice
+		la a0, str_prompt
+		li a7, 4
+		ecall
 
+		jal ra, read_char
+		mv s0, a0
 
+		#condititons (choice != '1' && choice != '2')
+		li t0, 49 # '1'
+		beq s0, t0, read_menu_return
+		li t0, 50 # '2'
+		beq s0, t0, read_menu_return
+
+		j read_menu_choice_loop
+
+	read_menu_choice_return:
+		mv a0, s0
+
+		lw s0, 4(sp)
+		lw ra, 0(sp)
+		addi sp, sp, 8
+		ret
 
 main:
 	#initialize global variables
@@ -142,12 +161,12 @@ main:
 	li s10, game_over
 	li s11, game_won
 
-game_loop:
-	#check current state
+	game_loop:
+		#check current state
 	
 	
-	j game_loop
+		j game_loop
 	
-end_game:
-	li a7, 10
-	ecall
+	end_game:
+		li a7, 10
+		ecall
