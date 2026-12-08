@@ -26,16 +26,17 @@
 # [x] foo
 # [x] gee
 ##//still unsure if it works//##
-# [done] getchar()
-# [done] read_char()
-# [done] read_menu_choices()
-# [done] clear_board()
-# [done] black_box_seed_mixing()
-# [done] is_occupied()
-# [done] spawn_food()
-# [done] new_game_setup()
-# [done] read_line()
-# [done] parse_digits()
+# [done?] getchar()
+# [done?] read_char()
+# [done?] read_menu_choices()
+# [done?] clear_board()
+# [done?] black_box_seed_mixing()
+# [done?] is_occupied()
+# [done?] spawn_food()
+# [done?] new_game_setup()
+# [done?] read_line()
+# [done?] parse_digits()
+# [done?] state_setup()
 # ...
 
 .data
@@ -58,7 +59,132 @@ str_option1:  .asciz "[1] New Game\n"
 str_option2:  .asciz "[2] Start from a State\n"
 str_prompt:   .asciz "Choice: "
 
+# state_setup strings
+str_in_l:     .asciz "Input Length: "
+str_in_sc:    .asciz "Input Snake Coordinates: "
+str_in_ishd:  .asciz "Input Initial Snake Head Direction: "
+str_in_ifl:   .asciz "Input Intital Food Location (row, column): "
+
 .text
+
+state_setup:
+	addi sp, sp, -24
+	sw ra, 20(sp)
+	sw s0, 16(sp)
+	sw s1, 12(sp)
+
+	# clear board
+	jal ra, clear_board
+
+	# score = turn = game_over = game_won = 0
+	li s7, 0
+	la t0, score
+	sw s7, 0(t0)
+
+	li s8, 0
+	la t0, turn
+	sw s8, 0(t0)
+
+	li s10, 0
+	la t0, game_over
+	sw s10, 0(t0)
+
+	li s11, 0
+	la t0, game_won
+	sw s11, 0(t0)
+
+	# printf("Input Length: ");
+	la a0, str_in_l
+	li a7, 4
+	ecall
+
+	# read_line
+	jal ra, read_line
+
+	# length = line[0] - '0'
+	la s2, line
+	lb t0, 0(s2) # line[0]
+	li t1, 48 # '0'
+	sub s6, t0, t1
+	la t2, length
+	sw s6, 0(t2)
+
+	# prinf("Input Snake Coordinates: ");
+	la a0, str_in_sc
+	li a7, 4
+	ecall
+
+	# read_line
+	jal ra, read_line
+	la s1, snake_coord
+	mv a0, s1
+	jal ra, parse_digits
+
+	# printf("Input Initial Snake Head Direction: ");
+	la a0, str_in_ishd
+	li a7, 4
+	ecall
+
+	# read_line
+	jal ra, read_line
+	la s2, line
+	lb t0, 0(s2) # t0 = line[0]
+
+	li t1, 85 # 'U'
+	beq t0, t1, up_symbol
+
+	li t1, 68 # 'D'
+	beq t0, t1, down_symbol
+
+	li t1, 76 # left_symbol
+
+	j right_symbol
+
+	up_symbol:
+		li s9, 94 # '^'
+		j state_setup_return
+
+	down_symbol:
+		li s9, 118 # 'v'
+		j state_setup_return
+
+	left_symbol:
+		li s9, 60 # '<'
+		j state_setup_return
+
+	right_symbol:
+		li s9, 62 # '>'
+		j state_setup_return
+
+	state_setup_return:
+		la t2, head_symbol
+		sw s9, 0(t2)
+
+		# printf("Input Initial Food Location (row, column): ");
+		la a0, str_in_ifl
+		li a7, 4
+		ecall
+
+	# read_line
+	jal ra, read_line
+
+	# idk wtf this is. Create array size 2 and send to parse digits
+	addi a0, sp, 4
+	jal ra, parse_digits
+
+	lw s3, 4(sp)
+	lw s4, 8(sp)
+
+	la t2, food_r
+	sw s3, 0(t2)
+	la t2, food_c
+	sw s4, 0(t2)
+
+	lw s1, 12(sp)
+	lw s2, 16(sp)
+	lw ra, 20(sp)
+	addi sp, sp 24
+	ret
 
 parse_digits:
 	addi sp, sp, -16
