@@ -53,6 +53,55 @@ str_prompt: .asciz "Choice: "
 
 .text
 
+is_occupied:
+	addi sp, sp, -16
+	sw ra, 12(sp)
+	sw s0, 8(sp) # counter int l
+	sw s1, 4(sp) # r
+	sw s0, 0(sp) # c
+
+	mv s1, a0 # s1 = r
+	mv s2, a1 # s2 = c
+
+	li s0, 0 # int l = 0
+
+	is_occupied_for_loop:
+		bge s0, s6, is_occupied_return_zero # return 0 if i >= length 
+
+		# index for row = [l * 2]
+		li t0, 2
+		mul t1, s0, t0
+		la t2, snake_coord
+		add t3, t2, t1 # snake_coord[l * 2]
+		lb t4, 0(t3) # t4 = snake_coord[l * 2]
+
+		# index for col = [l * 2 + 1]
+		addi t5, t1, 1 # [l * 2 + 1]
+		add t6, t2, t5 # snake_coord[l * 2 + 1]
+		lb t6, 0(t6) # t6 = snake_coord[l * 2 + 1]
+
+		# conditions
+		bne s1, t4, is_occupied_next_iter
+		bne s2, t6, is_occupied_next_iter
+
+		li a0, 1
+		j is_occupied_return
+
+	is_occupied_next_iter:
+		addi s0, s0, 1
+		j is_occupied_for_loop
+
+	is_occupied_return_zero:
+		li a0, 0
+
+	is_occupied_return:
+		lw s2, 0(sp)
+		lw s1, 4(sp)
+		lw s2, 8(sp)
+		lw ra, 12(sp)
+		addi sp, sp, 116
+		ret
+
 black_box_seed_mixing:
 	addi sp, sp, -8
 	sw ra, 4(sp)
