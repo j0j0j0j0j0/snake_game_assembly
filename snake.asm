@@ -29,6 +29,7 @@
 # [done] read_char()
 # [done] read_menu_choices()
 # [done] clear_board()
+# [done] black_box_seed_mixing()
 # ...
 
 .data
@@ -51,6 +52,36 @@ str_option2: .asciz "[2] Start from a State\n"
 str_prompt: .asciz "Choice: "
 
 .text
+
+black_box_seed_mixing:
+	addi sp, sp, -8
+	sw ra, 4(sp)
+	sw s0, 0(sp)
+
+	# seed mixing / change if you have a much simpler equation
+	li t0, 1103515245
+	mul t1, s5, t0
+	li t0, 12345
+	add s5, t1, t0
+
+	# if seed is negative turn to positive
+	bge s5, zero, black_box_seed_mixing_return
+	sub s5, zero, s5
+
+	black_box_seed_mixing_return:
+		la s0, seed
+		sw, s5, 0(s0) # save new seed in .data seed
+
+		lw s0, 0(sp)
+		lw ra, 4(sp)
+		addi sp, sp, 8
+		ret
+
+spawn_food:
+	#empty for now
+
+new_game_setup:
+	# empty for now
 
 clear_board:
 	addi sp, sp, -8
