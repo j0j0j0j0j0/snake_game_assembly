@@ -39,3 +39,115 @@ turn:         .word 0
 game_over:    .word 0
 game_won:     .word 0
 head_symbol:  .word 0
+
+# read_menu_choice strings
+str_choose: .asciz "Choose [1] or [2]:\n"
+str_option1: .asciz "[1] New Game\n"
+str_option2: .asciz "[2] Start from a State\n"
+str_prompt: .asciz "Choice: "
+
+.text
+
+get_char: #builtin function from stdio.h
+	addi sp, sp, -8
+	sw ra, 4(sp)
+
+	# setup ecall 63: Read 1 byte (1 character) from input then put into 0(sp)
+	li a0, 0
+	mv a1, sp
+	li a2, 1
+	li a7, 63
+	ecall
+
+	lb a0, 0(sp) # return the first character
+
+	lw ra, 4(sp)
+	addi sp, sp, 8
+	ret
+
+read_char:
+	addi sp, sp, -12
+	sw ra, 0(sp)
+	sw s0, 4(sp) # variable first
+	sw s1, 8(sp) # variable ch
+
+	jal ra, get_char
+	mv s1, a0
+
+	mv s0, s1
+
+	read_char_while_loop:
+		li t0, 10 # new_line ASCII condition
+		beq s1, t0, read_char_return
+
+		li t0, -1 # -1 condition
+		beq s1, t0, read_char_return
+
+		# loop contents
+		jal ra, get_char
+		mv s1, a0 # put get_char is sh
+
+		j read_char_while_loop
+
+	read_char_return:
+		mv a0, s0 # put first in a0 to return
+
+		lw s1, 8(sp)
+		lw s0, 4(sp)
+		lw ra, 0(sp)
+		addi sp, sp, 12
+		ret
+
+
+
+read_menu_choice:
+	addi sp, sp, -8
+	sw ra, 0(sp)
+	sw s0, 4(sp)
+
+	# print Choose 1 or 2
+	la a0, str_choose
+	li a7, 4
+	ecall
+
+	# print 1 new game
+	la a0, str_option1
+	li a7, 4
+	ecall
+
+	#print 2 start from state
+	la a0, str_option2
+	li a7, 4
+	ecall
+
+	# print choice
+	la a0, str_prompt
+	li a7, 4
+	ecall
+
+
+
+main:
+	#initialize global variables
+	li s0, board
+	li s1, snake_coord
+	# li s2, 
+	li s3, food_r
+	li s4, food_c
+	li s5, seed
+	li s6, length
+	li s7, score
+	li s8, turn
+	li s9, head_symbol
+	li s10, game_over
+	li s11, game_won
+
+game_loop:
+	#check current state
+	
+	
+	j game_loop
+	
+end_game:
+	li a7, 10
+	ecall
