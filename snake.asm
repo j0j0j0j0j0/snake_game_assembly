@@ -28,6 +28,7 @@
 # [done] getchar()
 # [done] read_char()
 # [done] read_menu_choices()
+# [done] clear_board()
 # ...
 
 .data
@@ -50,6 +51,33 @@ str_option2: .asciz "[2] Start from a State\n"
 str_prompt: .asciz "Choice: "
 
 .text
+
+clear_board:
+	addi sp, sp, -8
+	sw ra, 4(sp)
+	sw s0, 0(sp)
+
+	la s0, board
+	li t0, 46 # '.'
+
+	# set up values for the for loop
+	li t1, 0 # int i = 0
+	li t2, 64 # i < 8 rows * cols
+
+	clear_board_for_loop:
+		bge t1, t2, clear_board_return # finish if t1 == t2
+
+		add t3, s0, t1
+		sb t0, 0(t3)
+
+		addi t1, t1, 1 # i++
+		j clear_board_for_loop
+
+	clear_board_return:
+		lw s0, 0(sp)
+		lw ra, 4(sp)
+		addi sp, sp, 8
+		ret
 
 get_char: #builtin function from stdio.h
 	addi sp, sp, -8
@@ -178,8 +206,21 @@ main:
 	la t0, game_won
 	lw s11, 0(t0)
 
+	# get initial choice 1 or 2
+	jal ra, read_menu_choice
+	mv t0, a0 # store choice to t0
+
+	# check the choice
+	li t1, 49 # '1'
+	beq t0, t1, new_game_setup
+	li t1, 50 # '2'
+	beq t0, t1, state_setup
+
+	jal ra, draw_state
+
 	game_loop: # while (1)
 		#check current state
+
 	
 	
 		j game_loop
