@@ -32,6 +32,7 @@
 # [done] black_box_seed_mixing()
 # [done] is_occupied()
 # [done] spawn_food()
+# [done] new_game_setup()
 # ...
 
 .data
@@ -48,12 +49,15 @@ game_won:     .word 0
 head_symbol:  .word 0
 
 # read_menu_choice strings
-str_choose: .asciz "Choose [1] or [2]:\n"
-str_option1: .asciz "[1] New Game\n"
-str_option2: .asciz "[2] Start from a State\n"
-str_prompt: .asciz "Choice: "
+str_choose:   .asciz "Choose [1] or [2]:\n"
+str_option1:  .asciz "[1] New Game\n"
+str_option2:  .asciz "[2] Start from a State\n"
+str_prompt:   .asciz "Choice: "
 
 .text
+
+state_setup:
+	# empty for now
 
 is_occupied:
 	addi sp, sp, -16
@@ -189,7 +193,66 @@ spawn_food:
 			ret
 
 new_game_setup:
-	# empty for now
+	addi sp, sp, -12
+	sw ra, 8(sp)
+	sw s0, 4(sp)
+	sw s1, 0(sp)
+
+	#clear board
+	jal ra, clear_board
+
+	# set length to 3
+	li s6, 3
+	la t0, length
+	sw s6, 0(t0)
+
+	# set score to 0
+	li s7, 0
+	la t0, score
+	sw s7, 0(t0)
+
+	# set turn to zero
+	li s8, 0
+	la t0, turn
+	sw s8, 0(t0)
+
+	# set gamem_over to 0
+	li s10, 0
+	la t0, game_over
+	sw s10, 0(t0)
+
+	# set game_won 0
+	li s11, 0
+	la t0, game_won
+	sw s11, 0(t0)
+
+	# hardcode intital 3 snake bodies {3, 3, 3, 2, 3, 1}
+	la s1, snake_coord
+	li t0, 3
+	sb t0, 0(s1)
+	sb t0, 1(s1)
+	sb t0, 2(s1)
+	li t0, 2
+	sb t0, 3(s1)
+	li t0, 3
+	sb t0, 4(s1)
+	li t0, 1
+	sb t0, 5(s1)
+
+	# head symbol
+
+	li s9, 62 # '>'
+	la t0, head_symbol
+	sw s9, 0(t0)
+
+	# spawn_food
+	jal ra, spawn_food
+
+	lw s1, 0(sp)
+	lw s2, 4(sp)
+	lw ra, 8(sp)
+	addi, sp, sp, 12
+	ret
 
 clear_board:
 	addi sp, sp, -8
