@@ -148,25 +148,42 @@ read_menu_choice:
 
 main:
 	#initialize global variables
-	li s0, board
-	li s1, snake_coord
-	# li s2, 
-	li s3, food_r
-	li s4, food_c
-	li s5, seed
-	li s6, length
-	li s7, score
-	li s8, turn
-	li s9, head_symbol
-	li s10, game_over
-	li s11, game_won
+	la s0, board
+	la s1, snake_coord
+	la s2, line
 
-	game_loop:
+	la t0, food_r
+	lw s3, 0(t0)
+	la t0, food_c
+	lw s4, 0(t0)
+
+	la t0, seed
+	lw s5, 0(t0)
+
+	la t0, length
+	lw s6, 0(t0)
+
+	la t0, score
+	lw s7, 0(t0)
+
+	la t0, turn
+	lw s8, 0(t0)
+
+	la t0, head_symbol
+	lw s9, 0(t0)
+
+	la t0, game_over
+	lw s10, 0(t0)
+
+	la t0, game_won
+	lw s11, 0(t0)
+
+	game_loop: # while (1)
 		#check current state
 	
 	
 		j game_loop
 	
-	end_game:
+	end_game: # return 0;
 		li a7, 10
 		ecall
