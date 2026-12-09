@@ -6,8 +6,8 @@
 # sp      : Stack pointer
 # ra      : Return address
 # a0 - a1 : Argument and Return values
-# t0 - t6 : Temporary (callee saved) variables
-# s0 - s9 : Global (caller saved) variables
+# t0 - t6 : Temporary variables
+# s0 - s9 : Global variables
 #       s0 : Board pointer
 #       s1 : Snake coord head pointer
 #       s2 : Line pointer
@@ -23,7 +23,6 @@
 
 # Translation Checklist (x not done, / done):
 
-##//still unsure if it works//##
 # [done?] clear_board()
 # [done?] idx()
 # [  x  ] direction_symbol()
@@ -74,6 +73,9 @@ str_in_sc:    .asciz "Input Snake Coordinates: "
 str_in_ishd:  .asciz "Input Initial Snake Head Direction: "
 str_in_ifl:   .asciz "Input Intital Food Location (row, column): "
 
+# draw strings
+str_length:   .asciz "Length: "
+str_score:    .asciz ", Score: "
 .text
 
 idx: # return row * COLS + col;
@@ -117,8 +119,86 @@ insert_food:
 		addi sp, sp, 16
 		ret
 
+draw_horiz_border:
+
+    li a7, 11           # System call for print character
+    li a0, 43           # '+'
+    ecall
+    li t0, 0            # i
+    li t1, 17           # COLS * 2 + 1
+    border_loop:
+        bge t0, t1, border_loop_exit
+        li a0, 45       # '-'
+        ecall
+        addi t0, t0, 1
+        j border_loop
+
+    border_loop_exit:
+        li a0, 43       # '+'
+        ecall
+        li a0, 10       # '\n\
+        ecall
+        ret
+
 draw_state:
-	#empty for now
+    addi sp, sp, -4
+    sw ra, 0(sp)
+
+	call clear_board
+	mv a0, s3
+    mv a1, s4
+    call insert_food
+    call insert_snake
+    call draw_horiz_border
+    li a7, 11
+    li t0, 0            # r
+    li t6, 8            # ROWS
+    row_loop:
+        bge t0, t6, row_done
+        li a0, 124                  # '|'
+        ecall
+        li a0, 32                   # ' '
+        ecall
+        li t1, 0                    # c
+    col_loop:
+        bge t1, t6, col_done
+        slli t2, t0, 3              # r * 8
+        add t2, t2, t1              # + c
+        add t2, t2, s0              # s0 = board pointer
+        lb a0, 0(t2)
+        ecall
+        li a0, 32                   # ' '
+        ecall
+        addi t1, t1, 1
+        j col_loop
+    col_done:
+        li a0, 124
+        ecall
+        li a0, 10
+        ecall
+        addi t0, t0, 1
+        j row_loop
+    row_done:
+        call draw_horiz_border
+        la a0, str_length
+        li a7, 4
+        ecall
+        mv a0, s6
+        li a7, 1
+        ecall
+        la a0, str_score
+        li a7, 4
+        ecall
+        mv a0, s7
+        li a7, 1
+        ecall
+        li a7, 11
+        li a0, 10
+        ecall
+
+	lw ra, 0(sp)
+    addi sp, sp, 4
+    ret
 
 state_setup:
 	addi sp, sp, -24
