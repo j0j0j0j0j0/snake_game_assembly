@@ -37,14 +37,14 @@
 # [  x  ] slither()
 # [  /  ] draw_horiz_border()
 # [  /  ] draw_state()
-# [done?] getchar()
-# [done?] read_char()
-# [done?] read_menu_choice()
+# [  /  ] getchar()
+# [  /  ] read_char()
+# [  /  ] read_menu_choice()
 # [  x  ] read_move()
-# [done?] read_line()
-# [done?] parse_digits()
-# [done?] new_game_setup()
-# [done?] state_setup()
+# [  /  ] read_line()
+# [  /  ] parse_digits()
+# [  /  ] new_game_setup()
+# [  /  ] state_setup()
 # [  x  ] main()
 
 #####################################--DATA START--######################################
@@ -256,7 +256,7 @@ state_setup:
 	beq t0, t1, down_symbol
 
 	li t1, 76 # left_symbol
-
+    beq t0, t1, left_symbol
 	j right_symbol
 
 	up_symbol:
@@ -288,14 +288,13 @@ state_setup:
 	addi a0, sp, 4
 	jal ra, parse_digits
 
-	lw s3, 4(sp)
-	lw s4, 8(sp)
-
+	lb s3, 4(sp)
+	lb s4, 5(sp)
 
 	lw s1, 12(sp)
-	lw s2, 16(sp)
+	lw s0, 16(sp)
 	lw ra, 20(sp)
-	addi sp, sp 24
+	addi sp, sp, 24
 	ret
 
 parse_digits:
@@ -303,9 +302,9 @@ parse_digits:
 	sw ra, 12(sp)
 	sw s0, 8(sp) # variable int n
 	sw s1, 4(sp) # variable int i
-	sw s2, 0(sp) # variable dest
+	sw s2, 0(sp) # line pointer
 
-	mv s3, a0
+	mv t0, a0
 	li s0, 0
 	li s1, 0
 	la s2, line
@@ -313,7 +312,7 @@ parse_digits:
 	parse_digits_for_loop:
 		# condition
 		add t1, s2, s1 # go to line[i]
-		lb t1, 0(t1) # t1 = line[1]
+		lb t1, 0(t1) # t1 = line[i]
 		beq t1, zero, parse_digits_return
 
 		# if condition
@@ -323,28 +322,25 @@ parse_digits:
 		li t3, 57 # '9'
 		bgt t1, t3, parse_digits_next_iter
 
-		# dest[n] = line[0] - '0'
+		# dest[n] = line[i] - '0'
 		sub t4, t1, t2 # t4 = line[i] - '0'
-		li t5, 4
-		mul t6, s0, t5 # get the offset n * 4
-		add t6, s3, t6
-		sw t4, 0(t6)
+		add t6, t0, s0
+		sb t4, 0(t6)
 
 		# n++
 		addi s0, s0, 1
 
 	parse_digits_next_iter:
 		addi s1, s1, 1
-		j parse_digits_loop
+		j parse_digits_for_loop
 
 	parse_digits_return:
-		mv a0, s0 # a0 = s0
-
-		lw s3, 0(sp)
-		lw s2, 4(sp)
-		lw s1, 8(sp)
+		mv a0, s0 # a0 = n
+		lw s2, 0(sp)
+		lw s1, 4(sp)
+		lw s0, 8(sp)
 		lw ra, 12(sp)
-		addi sp, sp 16
+		addi sp, sp, 16
 		ret
 
 read_line:
@@ -370,7 +366,7 @@ read_line:
 
 		#line[i] = (char)ch
 		add t1, s2, s0 # go to line[i]
-		sb t1, 0(t1) # line[i] = ch
+		sb s1, 0(t1)
 
 		# i++
 		addi s0, s0, 1
@@ -384,10 +380,10 @@ read_line:
 	read_line_return:
 		# line[i] = '\0'
 		add t1, s2, s0 # go to line[i]
-		sb zero, 0(t0)
+		sb zero, 0(t1)
 
 		lw s1, 0(sp)
-		lw s2, 4(sp)
+		lw s0, 4(sp)
 		lw ra, 8(sp)
 		addi sp, sp, 12
 		ret
@@ -616,7 +612,7 @@ new_game_setup:
 	jal ra, spawn_food
 
 	lw s1, 0(sp)
-	lw s2, 4(sp)
+	lw s0, 4(sp)
 	lw ra, 8(sp)
 	addi, sp, sp, 12
 	ret
@@ -722,9 +718,9 @@ read_menu_choice:
 
 		#condititons (choice != '1' && choice != '2')
 		li t0, 49 # '1'
-		beq s0, t0, read_menu_return
+		beq s0, t0, read_menu_choice_return
 		li t0, 50 # '2'
-		beq s0, t0, read_menu_return
+		beq s0, t0, read_menu_choice_return
 
 		j read_menu_choice_loop
 
