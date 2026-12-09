@@ -25,8 +25,8 @@
 
 # [  /  ] clear_board()
 # [  /  ] idx()
-# [  x  ] direction_symbol()
-# [  x  ] insert_snake()
+# [  /  ] direction_symbol()
+# [  /  ] insert_snake()
 # [done?] black_box_seed_mixing()
 # [  /  ] insert_food()
 # [  /  ] is_occupied()
@@ -80,6 +80,68 @@ idx: # return row * COLS + col;
 	mul t1, a0, t0
 	add a0, t1, a1
 	ret
+
+direction_symbol:
+	# if (dir_r == -1 && dir_c == 0)
+	li t0, -1
+	bne a0, t0, direction_symbol_check_down
+	bne a1, zero, direction_symbol_check_down
+	li a0, 94               # '^'
+	ret
+
+	direction_symbol_check_down:
+		# else if (dir_r == 1 && dir_c == 0)
+		li t0, 1
+		bne a0, t0, direction_symbol_check_left
+		bne a1, zero, direction_symbol_check_left
+		li a0, 118          # 'v'
+		ret
+
+	direction_symbol_check_left:
+		# else if (dir_r == 0 && dir_c == -1)
+		bne a0, zero, direction_symbol_return_right
+		li t0, -1
+		bne a1, t0, direction_symbol_return_right
+		li a0, 60           # '<'
+		ret
+
+	direction_symbol_return_right:
+		li a0, 62           # '>'
+		ret
+
+
+insert_snake:
+	la t0, snake_coord
+	slli t1, s6, 1          # length * 2
+	li t2, 0                # i = 0
+
+	insert_snake_for_loop:
+		bge t2, t1, insert_snake_return # i >= length * 2
+
+		add t3, t0, t2      # & snake_coord[i]
+		lb t4, 0(t3)        # row = snake_coord[i]
+		lb t5, 1(t3)        # col = snake_coord[i + 1]
+
+		# idx(row, col) = row * 8 + col
+		slli t4, t4, 3
+		add t4, t4, t5
+		add t4, t4, s0      # &board[idx]
+
+		beq t2, zero, insert_snake_head # i == 0 is head
+
+		li t6, 79 # 'O'
+		sb t6, 0(t4)
+		j insert_snake_next_iter
+
+		insert_snake_head:
+			sb s9, 0(t4)    # head_symbol
+
+	insert_snake_next_iter:
+		addi t2, t2, 2      # i += 2
+		j insert_snake_for_loop
+
+	insert_snake_return:
+		ret
 
 insert_food:
 	addi sp, sp, -16
