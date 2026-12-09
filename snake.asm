@@ -23,20 +23,20 @@
 
 # Translation Checklist (x not done, / done):
 
-# [done?] clear_board()
-# [done?] idx()
+# [  /  ] clear_board()
+# [  /  ] idx()
 # [  x  ] direction_symbol()
 # [  x  ] insert_snake()
 # [done?] black_box_seed_mixing()
-# [done?] insert_food()
-# [done?] is_occupied()
-# [done?] spawn_food()
-# [  x  ] hit_border()
-# [  x  ] hit_body()
-# [  x  ] check_if_eaten()
+# [  /  ] insert_food()
+# [  /  ] is_occupied()
+# [  /  ] spawn_food()
+# [  /  ] hit_border()
+# [  /  ] hit_body()
+# [  /  ] check_if_eaten()
 # [  x  ] slither()
-# [  x  ] draw_horiz_border()
-# [  x  ] draw_state()
+# [  /  ] draw_horiz_border()
+# [  /  ] draw_state()
 # [done?] getchar()
 # [done?] read_char()
 # [done?] read_menu_choice()
@@ -103,7 +103,6 @@ insert_food:
 	mv a1, s2
 	jal ra, idx
 
-	la s0, board
 	add t1, s0, a0 # board[idx] or board[row * COLS + col]
 	li t2, 42 # '*'
 	sb t2, 0(t1)
@@ -401,7 +400,7 @@ is_occupied:
 	sw ra, 12(sp)
 	sw s0, 8(sp) # counter int l
 	sw s1, 4(sp) # r
-	sw s0, 0(sp) # c
+	sw s2, 0(sp) # c
 
 	mv s1, a0 # s1 = r
 	mv s2, a1 # s2 = c
@@ -440,9 +439,9 @@ is_occupied:
 	is_occupied_return:
 		lw s2, 0(sp)
 		lw s1, 4(sp)
-		lw s2, 8(sp)
+		lw s0, 8(sp)
 		lw ra, 12(sp)
-		addi sp, sp, 116
+		addi sp, sp, 16
 		ret
 
 black_box_seed_mixing:
@@ -466,21 +465,19 @@ black_box_seed_mixing:
 		ret
 
 spawn_food:
-	addi sp, sp, -12
+	addi sp, sp, -16
 	sw ra, 12(sp)
 	sw s0, 8(sp) # loop counter tries
 	sw s1, 4(sp) # r
 	sw s2, 0(sp) # c
 
 	li s0, 0 # int tries = 0
-	li t6, 64
 
 	spawned_food_for_loop:
-		bgq s0, t6, spawn_food_return
+		li t6, 64
+		bge s0, t6, spawn_food_return
 
-		mv a0, s5 # give the seed to the function
 		jal ra, black_box_seed_mixing
-		mv s5, a0 # update the seed
 
 		# get r can be changed if you have a better way to get a value from (0 - 8)
 		li t0, 8 # use for remainder the get a guaranteed 0 - 8 value
@@ -506,20 +503,73 @@ spawn_food:
 			mv s3, s1
 			mv s4, s2
 
-
 			j spawn_food_return
 
 		spawn_food_retry:
 			addi s0, s0, 1 # add attempt tries++
-			j spawn_food_for_loop
+			j spawned_food_for_loop
 
 		spawn_food_return:
 			lw s2, 0(sp)
 			lw s1, 4(sp)
 			lw s0, 8(sp)
 			lw ra, 12(sp)
-			addi sp, sp, 12
+			addi sp, sp, 16
 			ret
+
+hit_border: # if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return 1; else return 0;
+	li t0, 8
+
+	# conditions
+	blt a0, zero, hit_border_return_one
+	bge a0, t0, hit_border_return_one
+	blt a1, zero, hit_border_return_one
+	bge a1, t0, hit_border_return_one
+
+	li a0, 0
+	ret
+
+	hit_border_return_one:
+		li a0, 1
+		ret
+
+hit_body:
+	la t2, snake_coord
+	li t0, 1            # l
+	addi t3, s6, -1     # length - 1
+
+	hit_body_for_loop:
+		bge t0, t3, hit_body_return_zero
+
+		slli t1, t0, 1          # l * 2
+		add t4, t2, t1
+		lb t5, 0(t4)            # t5 = snake_coord[l * 2]
+		lb t6, 1(t4)            # t6 = snake_coord[l * 2 + 1]
+
+		bne a0, t5, hit_body_next_iter
+		bne a1, t6, hit_body_next_iter
+
+		li a0, 1
+		ret
+
+	hit_body_next_iter:
+		addi t0, t0, 1
+		j hit_body_for_loop
+
+	hit_body_return_zero:
+		li a0, 0
+		ret
+
+check_if_eaten:
+	bne a0, s3, check_if_eaten_return_zero
+	bne a1, s4, check_if_eaten_return_zero
+
+	li a0, 1
+	ret
+
+	check_if_eaten_return_zero:
+		li a0, 0
+		ret
 
 new_game_setup:
 	addi sp, sp, -12
@@ -572,10 +622,6 @@ new_game_setup:
 	ret
 
 clear_board:
-	addi sp, sp, -8
-	sw ra, 4(sp)
-	sw s0, 0(sp)
-
 	la s0, board
 	li t0, 46 # '.'
 
@@ -593,9 +639,6 @@ clear_board:
 		j clear_board_for_loop
 
 	clear_board_return:
-		lw s0, 0(sp)
-		lw ra, 4(sp)
-		addi sp, sp, 8
 		ret
 
 get_char: #builtin function from stdio.h
