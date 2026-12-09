@@ -22,24 +22,31 @@
 #       s11 : game_won
 
 # Translation Checklist (x not done, / done):
-# [x] main
-# [x] foo
-# [x] gee
+
 ##//still unsure if it works//##
-# [done?] getchar()
-# [done?] read_char()
-# [done?] read_menu_choices()
 # [done?] clear_board()
+# [done?] idx()
+# [  x  ] direction_symbol()
+# [  x  ] insert_snake()
 # [done?] black_box_seed_mixing()
+# [done?] insert_food()
 # [done?] is_occupied()
 # [done?] spawn_food()
-# [done?] new_game_setup()
+# [  x  ] hit_border()
+# [  x  ] hit_body()
+# [  x  ] check_if_eaten()
+# [  x  ] slither()
+# [  x  ] draw_horiz_border()
+# [  x  ] draw_state()
+# [done?] getchar()
+# [done?] read_char()
+# [done?] read_menu_choice()
+# [  x  ] read_move()
 # [done?] read_line()
 # [done?] parse_digits()
+# [done?] new_game_setup()
 # [done?] state_setup()
-# [done?] idx()
-# [done?] insert_food()
-# ...
+# [  x  ] main()
 
 .data
 line:         .space 64
@@ -79,11 +86,11 @@ insert_food:
 	addi sp, sp, -16
 	sw ra, 12(sp)
 	sw s0, 8(sp)
-	sw s1, 4(sp) 
+	sw s1, 4(sp)
 	sw s2, 0(sp)
 
 	li t0, 8
-	
+
 	# conditions: (food_r >= 0 && food_c >= 0 && food_r < ROWS && food_c < COLS)
 	blt a0, zero, insert_food_return
 	blt a1, zero, insert_food_return
@@ -342,7 +349,7 @@ is_occupied:
 	li s0, 0 # int l = 0
 
 	is_occupied_for_loop:
-		bge s0, s6, is_occupied_return_zero # return 0 if i >= length 
+		bge s0, s6, is_occupied_return_zero # return 0 if i >= length
 
 		# index for row = [l * 2]
 		li t0, 2
@@ -693,10 +700,10 @@ main:
 	game_loop: # while (1)
 		#check current state
 
-	
-	
+
+
 		j game_loop
-	
+
 	end_game: # return 0;
 		li a7, 10
 		ecall
