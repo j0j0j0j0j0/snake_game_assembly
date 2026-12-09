@@ -7,7 +7,7 @@
 # ra      : Return address
 # a0 - a1 : Argument and Return values
 # t0 - t6 : Temporary variables
-# s0 - s9 : Global variables
+# s0 - s11 : Global variables updated directly
 #       s0 : Board pointer
 #       s1 : Snake coord head pointer
 #       s2 : Line pointer
@@ -47,19 +47,13 @@
 # [done?] state_setup()
 # [  x  ] main()
 
+#####################################--DATA START--######################################
+
 .data
 line:         .space 64
 board:        .space 64        # 1 byte per cell
 snake_coord:  .space 16        # 1 byte per coordinate int
-food_r:       .word 0
-food_c:       .word 0
 seed:         .word 676767
-length:       .word 0
-score:        .word 0
-turn:         .word 0
-game_over:    .word 0
-game_won:     .word 0
-head_symbol:  .word 0
 
 # read_menu_choice strings
 str_choose:   .asciz "Choose [1] or [2]:\n"
@@ -76,6 +70,9 @@ str_in_ifl:   .asciz "Input Intital Food Location (row, column): "
 # draw strings
 str_length:   .asciz "Length: "
 str_score:    .asciz ", Score: "
+
+#######################################--TEXT START--######################################
+
 .text
 
 idx: # return row * COLS + col;
@@ -211,20 +208,12 @@ state_setup:
 
 	# score = turn = game_over = game_won = 0
 	li s7, 0
-	la t0, score
-	sw s7, 0(t0)
 
 	li s8, 0
-	la t0, turn
-	sw s8, 0(t0)
 
 	li s10, 0
-	la t0, game_over
-	sw s10, 0(t0)
 
 	li s11, 0
-	la t0, game_won
-	sw s11, 0(t0)
 
 	# printf("Input Length: ");
 	la a0, str_in_l
@@ -239,8 +228,6 @@ state_setup:
 	lb t0, 0(s2) # line[0]
 	li t1, 48 # '0'
 	sub s6, t0, t1
-	la t2, length
-	sw s6, 0(t2)
 
 	# prinf("Input Snake Coordinates: ");
 	la a0, str_in_sc
@@ -290,9 +277,6 @@ state_setup:
 		j state_setup_return
 
 	state_setup_return:
-		la t2, head_symbol
-		sw s9, 0(t2)
-
 		# printf("Input Initial Food Location (row, column): ");
 		la a0, str_in_ifl
 		li a7, 4
@@ -308,10 +292,6 @@ state_setup:
 	lw s3, 4(sp)
 	lw s4, 8(sp)
 
-	la t2, food_r
-	sw s3, 0(t2)
-	la t2, food_c
-	sw s4, 0(t2)
 
 	lw s1, 12(sp)
 	lw s2, 16(sp)
@@ -466,9 +446,8 @@ is_occupied:
 		ret
 
 black_box_seed_mixing:
-	addi sp, sp, -8
+	addi sp, sp, -4
 	sw ra, 4(sp)
-	sw s0, 0(sp)
 
 	# seed mixing / change if you have a much simpler equation
 	li t0, 1103515245
@@ -481,12 +460,9 @@ black_box_seed_mixing:
 	sub s5, zero, s5
 
 	black_box_seed_mixing_return:
-		la s0, seed
-		sw, s5, 0(s0) # save new seed in .data seed
 
-		lw s0, 0(sp)
 		lw ra, 4(sp)
-		addi sp, sp, 8
+		addi sp, sp, 4
 		ret
 
 spawn_food:
@@ -530,10 +506,6 @@ spawn_food:
 			mv s3, s1
 			mv s4, s2
 
-			la t2, food_r
-			sw s3, 0(t2)
-			la t2, food_c
-			sw s4, 0(t2)
 
 			j spawn_food_return
 
@@ -560,28 +532,18 @@ new_game_setup:
 
 	# set length to 3
 	li s6, 3
-	la t0, length
-	sw s6, 0(t0)
 
 	# set score to 0
 	li s7, 0
-	la t0, score
-	sw s7, 0(t0)
 
 	# set turn to zero
 	li s8, 0
-	la t0, turn
-	sw s8, 0(t0)
 
 	# set gamem_over to 0
 	li s10, 0
-	la t0, game_over
-	sw s10, 0(t0)
 
 	# set game_won 0
 	li s11, 0
-	la t0, game_won
-	sw s11, 0(t0)
 
 	# hardcode intital 3 snake bodies {3, 3, 3, 2, 3, 1}
 	la s1, snake_coord
@@ -599,8 +561,6 @@ new_game_setup:
 	# head symbol
 
 	li s9, 62 # '>'
-	la t0, head_symbol
-	sw s9, 0(t0)
 
 	# spawn_food
 	jal ra, spawn_food
@@ -738,32 +698,16 @@ main:
 	la s0, board
 	la s1, snake_coord
 	la s2, line
-
-	la t0, food_r
-	lw s3, 0(t0)
-	la t0, food_c
-	lw s4, 0(t0)
-
+	li s3, 0 # food_r
+	li s4, 0 # food_c
 	la t0, seed
 	lw s5, 0(t0)
-
-	la t0, length
-	lw s6, 0(t0)
-
-	la t0, score
-	lw s7, 0(t0)
-
-	la t0, turn
-	lw s8, 0(t0)
-
-	la t0, head_symbol
-	lw s9, 0(t0)
-
-	la t0, game_over
-	lw s10, 0(t0)
-
-	la t0, game_won
-	lw s11, 0(t0)
+	li s6, 0 # length
+	li s7, 0 # score
+	li s8, 0 # turn
+	li s9, 0 # head_symbol
+	li s10, 0 # game_over
+	li s11, 0 # game_won
 
 	# get initial choice 1 or 2
 	jal ra, read_menu_choice
