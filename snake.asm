@@ -27,7 +27,7 @@
 # [  /  ] idx()
 # [  /  ] direction_symbol()
 # [  /  ] insert_snake()
-# [done?] black_box_seed_mixing()
+# [  /  ] black_box_seed_mixing()
 # [  /  ] insert_food()
 # [  /  ] is_occupied()
 # [  /  ] spawn_food()
@@ -45,7 +45,7 @@
 # [  /  ] parse_digits()
 # [  /  ] new_game_setup()
 # [  /  ] state_setup()
-# [  x  ] main()
+# [  /  ] main()
 
 #####################################--DATA START--######################################
 
@@ -768,10 +768,19 @@ black_box_seed_mixing:
 	sw ra, 0(sp)
 
 	# seed mixing / change if you have a much simpler equation
-	li t0, 1103515245
-	mul t1, s5, t0
-	li t0, 12345
-	add s5, t1, t0
+	li t0, 59274835
+	mul s5, s5, t0
+	li t0, 123412
+	add s5, s5, t0
+
+	slli t0, t5, 6
+	xor s5, s5, t0
+
+	li t0, 512452
+	mul s5, s5, t0
+
+	slli t0, t5, 7
+	xor s5, s5, t0
 
 	# if seed is negative turn to positive
 	bge s5, zero, black_box_seed_mixing_return
