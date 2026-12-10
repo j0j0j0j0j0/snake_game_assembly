@@ -50,9 +50,9 @@
 #####################################--DATA START--######################################
 
 .data
-line:         .space 64
-board:        .space 64        # 1 byte per cell
-snake_coord:  .space 16        # 1 byte per coordinate int
+line:         .zero 64
+board:        .zero 64        # 1 byte per cell
+snake_coord:  .zero 16        # 1 byte per coordinate int
 seed:         .word 676767
 
 # read_menu_choice strings
@@ -83,6 +83,7 @@ str_lose:      .asciz "Game Over\n"
 #######################################--TEXT START--######################################
 
 .text
+j main
 
 winning_state:
 	li s11, 1
@@ -111,7 +112,7 @@ slither:
 	add s4, t0, s2
 
 	# int next_c = snake_coord[1] + dir_c
-	lb t0, 4(s1)
+	lb t0, 1(s1)
 	add s5, t0, s3
 
 	# condition
@@ -139,18 +140,14 @@ slither:
 
 	#int tail_r = snake_coord[(prev_length - 1) * 2];
     #int tail_c = snake_coord[(prev_length - 1) * 2 + 1];
-	addi t1, t0, -1 # t1 = prev_length - 1
-	li t2, 2
-	mul t1, t1, t2 # (prev_length - 1) * 2
-	li t3, 4
-	mul t4, t1, t3 # [(prev_length - 1) * 2] index offset bytes times by four
-	add t4, s1, t4 # snake_coord[(prev_length - 1) * 2]
-	lb t5, 0(t4) # t5 = snake_coord[(prev_length - 1) * 2]
+	addi t1, t0, -1 # prev_length - 1
+	slli t1, t1, 1 # (prev_length - 1) * 2
+	add t4, s1, t1
+	lb t5, 0(t4)
 
-	addi t1, t1, 1 # (prev_length - 1) * 2 + 1
-	mul t6, t3 # [(prev_length - 1) * 2 + 1] index offset bytes times by four
-	add t6, s1, t6 # snake_coord[(prev_length - 1) * 2 + 1]
-	lb t6, 0(t6) # t6 = snake_coord[(prev_length - 1) * 2 + 1] 
+	addi t6, t1, 1
+	add t6, s1, t6
+	lb t6, 0(t6)
 
 	# save prev_length to stack
 	sw t0, 0(sp)
@@ -162,10 +159,10 @@ slither:
 	# conditon
 	# if (food_eaten == 1 && length < MAX_SNAKE_LEN)
 	li t1, 1
-	bne s0, t1, slither_shift_body_init
+	bne s0, t1, slither_shift_body_for_loop_init
 
 	li t2, 8 # hardcoded max_snake_len = 8
-	bge s6, t2, slither_shift_body_init
+	bge s6, t2, slither_shift_body_for_loop_init
 
 	addi s6, s6, 1 # length++
 	addi s7, s7, 1 # score++
@@ -178,56 +175,25 @@ slither:
 		addi t0, t0, -2 # int i = 2 * prev_length - 2
 
 	slither_shift_body_for_loop:
-		ble t0, zero, slither_head_move
+		ble t0, zero, slither_head_direction
 
-		li t1, 4
-		addi t2, t0, -2 # t2 = i - 2
-		mul t3, t2, t1 # (i - 2) * 4 convert to byte offset
-		add t3, s1, t3 # snake_coord[i - 2]
-		lb t4, 0(t3) # t4 = snake_coord[i - 2]
+		addi t2, t0, -2 # i - 2
+		add t3, s1, t2
+		lb t4, 0(t3) # snake_coord[i - 2]
 
-		addi t5, t0, -1 # i - 1
-		mul t6, t5, t1 # (i - 1) * 4 convert to byte offset
-		add t6, s1, t6 # snake_coord[i - 1]
-		lb t5, 0(t6) # t5 = t5 = snake_coord[i - 1]
+		addi t5, t0, -1
+		add t6, s1 ,t5
+		lb t5, 0(t6) # snake_coord[i - 1]
 
-		mul t2, t0, t1 # i * 4 offet byte
-		add t2, s1, t2 # snake_coord[i]
-		sb t4, 0(t2) # snake_coord[i] = snake_coord[i - 2];
+		add t2, s1, t0
+		sb t4, 0(t2) # snake_coord[i] = snake_coord[i - 2]
 
 		addi t3, t0, 1 # i + 1
-		mul t3, t3, t1 # (i + 1) * 4 byte offset
-		add t3, s1, t3 # snake_coord[i + 1]
-		sb s5, 0(t3) # snake_coord[i + 1] = snake_coord[i - 1];
+		add t3, s1, t3
+		sb t5, 0(t3) # snake_coord[i + 1] = snake_coord[i - 1]
 
 		addi t0, t0, -2
 		j slither_shift_body_for_loop
-
-	slither_head_move:
-		#snake_coord[0] = next_r;
-		#snake_coord[1] = next_c;
-		sb s4, 0(s1)
-		sb s5, 4(s1)
-
-		# condition
-		# if (food_eaten == 1 && prev_length < MAX_SNAKE_LEN)
-		li t1, 1
-		bne s0, t1, slither_head_direction
-		lw t2, 0(sp)
-		li t3, 8
-		bge t2, t3, slither_head_direction
-
-		li t4, 2
-		mul t5, t2, t4 # prev_length * 2
-		li t6, 4
-		mul t0, t5, t6 # (prev_length * 2) * 4 offset byte
-		add t0, s1, t0 # snake_coord[prev_length * 2]
-		sb s2, 0(t0) # s2 = snake_coord[prev_length * 2]
-
-		addi t5, t5, 1 # prev_length * 2 + 1
-		mul t0, t5, t6 # (prev_length * 2 + 1) * 4 byte offset
-		add t0, s1, t0 # snake_coord[prev_length * 2 + 1]
-		sb s3, 0(t0) # s3 = snake_coord[prev_length * 2 + 1]
 
 	slither_head_direction:
 		#head_symbol = direction_symbol(dir_r, dir_c);
@@ -237,11 +203,34 @@ slither:
 
 		lb t0, 0(s1)
 		sub a0, s4, t0
-		lb t0, 4(s1)
+		lb t0, 1(s1)
 		sub a1, s5, t0
 		jal ra, direction_symbol
 		mv s9, a0 # update global variable for the head direction
 
+	slither_head_move:
+		#snake_coord[0] = next_r;
+		#snake_coord[1] = next_c;
+		sb s4, 0(s1)
+		sb s5, 1(s1)
+
+		# condition
+		# if (food_eaten == 1 && prev_length < MAX_SNAKE_LEN)
+		li t1, 1
+		bne s0, t1, slither_post_move
+		lw t2, 0(sp)
+		li t3, 8
+		bge t2, t3, slither_post_move
+
+		slli t5, t2, 1 # prev_length * 2
+		add t0, s1, t5
+		sb s2, 0(t0) # snake_coord[prev_length * 2] = tail_r
+
+		addi t5, t5, 1 # prev_length * 2 + 1
+		add t0, s1, t5
+		sb s3, 0(t0) # snake_coord[prev_length * 2 + 1] = tail_c
+
+	slither_post_move:
 		#turn++;
 		addi s8, s8, 1
 
@@ -252,8 +241,8 @@ slither:
 
 		# condition
 		# if (food_eaten == 1)
-		li t1, 1
-		bne s0, t1, slither_return
+		li t0, 1
+		bne s0, t0, slither_return
 		jal ra, spawn_food
 		j slither_return
 
@@ -769,7 +758,7 @@ is_occupied:
 
 black_box_seed_mixing:
 	addi sp, sp, -4
-	sw ra, 4(sp)
+	sw ra, 0(sp)
 
 	# seed mixing / change if you have a much simpler equation
 	li t0, 1103515245
@@ -783,7 +772,7 @@ black_box_seed_mixing:
 
 	black_box_seed_mixing_return:
 
-		lw ra, 4(sp)
+		lw ra, 0(sp)
 		addi sp, sp, 4
 		ret
 
