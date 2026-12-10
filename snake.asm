@@ -40,7 +40,7 @@
 # [  /  ] getchar()
 # [  /  ] read_char()
 # [  /  ] read_menu_choice()
-# [  x  ] read_move()
+# [  /  ] read_move()
 # [  /  ] read_line()
 # [  /  ] parse_digits()
 # [  /  ] new_game_setup()
@@ -71,9 +71,80 @@ str_in_ifl:   .asciz "Input Intital Food Location (row, column): "
 str_length:   .asciz "Length: "
 str_score:    .asciz ", Score: "
 
+# read_move strings
+str_turn:      .asciz "Turn "
+str_e_m:       .asciz ": <enter a move> " 
+str_i_m:       .asciz "Invalid move\n"
+
 #######################################--TEXT START--######################################
 
 .text
+
+read_move:
+	addi sp, sp, -12
+	sw ra, 8(sp)
+	sw s0, 4(sp) # variable m
+	sw s1, 0(sp) #
+
+	read_move_while_loop:
+		# print "Turn "
+		la a0, str_turn
+		li a7, 4
+		ecall
+
+		# print number of turns
+		mv a0, s8
+		li a7, 1
+		ecall
+
+		# print ": <enter a move> "
+		la a0, str_e_m
+		li a7, 4
+		ecall
+
+		# m = read_char
+		jal ra, read_char
+		mv s0, a0
+
+		# conditions (first if)
+		li t0, 97 # 'a'
+		blt s0, t0, read_move_check
+		li t0, 122 # 'z'
+		bgt s0, t0, read_move_check
+
+		read_move_check:
+			# conditions (second if)
+			li t0, 87 # 'W'
+			beq s0, t0, read_move_valid
+
+			li t0, 65 # 'A'
+			beq s0, t0, read_move_valid
+
+			li t0, 83 # 'S'
+			beq s0, t0, read_move_valid
+
+			li t0, 68 # 'D'
+			beq s0, t0, read_move_valid
+
+			li t0, 88 # 'X'
+			beq s0, t0, read_move_valid
+
+			# print invalid
+			la a0, str_i_m
+			li a7, 4
+			ecall
+
+			j read_move_while_loop
+
+		read_move_valid:
+			# return m
+			mv a0, s0
+
+			lw s1, 0(sp)
+			lw s2, 4(sp)
+			lw ra, 8(sp)
+			addi sp, sp, 12
+			ret
 
 idx: # return row * COLS + col;
 	li t0, 8
