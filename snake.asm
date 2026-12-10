@@ -94,44 +94,49 @@ losing_state:
 	ret
 
 slither:
-	addi sp, sp, -32
-	sw ra, 28(sp)
-	sw s0, 24(sp) # food_eaten
-	sw s1, 20(sp) # snake_coord
-	sw s2, 16(sp) # dir_r then tail_r
-	sw s3, 12(sp) # dir_c then tail_c
-	sw s4, 8(sp) # next_r
-	sw s5, 4(sp) # next_c
+	addi sp, sp, -40
+	sw ra, 36(sp)
+	sw s0, 32(sp) # food_eaten
+	sw s1, 28(sp) # snake_coord
+	sw t2, 24(sp) # dir_r
+	sw t0, 20(sp) # dir_c 
+	sw t4, 16(sp) # next_r
+	sw s5, 12(sp) # next_c
+	sw t2, 8(sp)  # tail_r
+	sw t3, 4(sp)  # tail_c
 
-	mv s2, a0
-	mv s3, a1
+	mv t2, a0
+	mv t3, a1
 	la s1, snake_coord
 
 	# int next_r = snake_coord[0] + dir_r
 	lb t0, 0(s1)
-	add s4, t0, s2
+	add t4, t0, t2
 
 	# int next_c = snake_coord[1] + dir_c
 	lb t0, 1(s1)
-	add s5, t0, s3
+	add t5, t0, t3
+
+	sw t4, 16(sp)
+	sw t5, 12(sp)
 
 	# condition
 	# if (hit_border(next_r, next_c) == 1 || hit_body(next_r, next_c) == 1)
-	mv a0, s4
-	mv a1, s5
+	lw a0, 16(sp)
+	lw a1, 12(sp)
 	jal ra, hit_border
 	li t0, 1
 	beq a0, t0, slither_lose
 
-	mv a0, s4
-	mv a1, s5
+	lw a0, 16(sp)
+	lw a1, 12(sp)
 	jal ra, hit_body
 	li t0, 1
 	beq a0, t0, slither_lose
 
 	# int food_eaten
-	mv a0, s4
-	mv a1, s5
+	lw a0, 16(sp)
+	lw a1, 12(sp)
 	jal ra, check_if_eaten
 	mv s0, a0
 
@@ -150,11 +155,10 @@ slither:
 	lb t6, 0(t6)
 
 	# save prev_length to stack
-	sw t0, 0(sp)
+	sw t0, 20(sp)
 
-	# reuse next_r and next_c variable registers
-	mv s2, t5
-	mv s3, t6
+	sw t5, 8(sp)
+	sw t6, 4(sp)
 
 	# conditon
 	# if (food_eaten == 1 && length < MAX_SNAKE_LEN)
@@ -169,7 +173,7 @@ slither:
 
 	slither_shift_body_for_loop_init:
 		# init the values for the for loop shift body
-		lw t0, 0(sp)
+		lw t0, 20(sp)
 		li t1, 2
 		mul t0, t0, t1
 		addi t0, t0, -2 # int i = 2 * prev_length - 2
@@ -201,34 +205,41 @@ slither:
 		# dir_r = next_r - snake_coord[0]
 		# dir_c = next_c - snake_coord[1]
 
+		lw t4, 16(sp)
+		lw t5, 12(sp)
 		lb t0, 0(s1)
-		sub a0, s4, t0
+		sub a0, t4, t0
 		lb t0, 1(s1)
-		sub a1, s5, t0
+		sub a1, t5, t0
 		jal ra, direction_symbol
 		mv s9, a0 # update global variable for the head direction
 
 	slither_head_move:
 		#snake_coord[0] = next_r;
 		#snake_coord[1] = next_c;
-		sb s4, 0(s1)
-		sb s5, 1(s1)
+		lw t4, 16(sp)
+		lw t5, 12(sp)
+		sb t4, 0(s1)
+		sb t5, 1(s1)
 
 		# condition
 		# if (food_eaten == 1 && prev_length < MAX_SNAKE_LEN)
 		li t1, 1
 		bne s0, t1, slither_post_move
-		lw t2, 0(sp)
+		lw t2, 20(sp)
 		li t3, 8
 		bge t2, t3, slither_post_move
 
+		lw t4, 8(sp)
+		lw t6, 4(sp)
+
 		slli t5, t2, 1 # prev_length * 2
 		add t0, s1, t5
-		sb s2, 0(t0) # snake_coord[prev_length * 2] = tail_r
+		sb t4, 0(t0) # snake_coord[prev_length * 2] = tail_r
 
 		addi t5, t5, 1 # prev_length * 2 + 1
 		add t0, s1, t5
-		sb s3, 0(t0) # snake_coord[prev_length * 2 + 1] = tail_c
+		sb t6, 0(t0) # snake_coord[prev_length * 2 + 1] = tail_c
 
 	slither_post_move:
 		#turn++;
@@ -255,14 +266,10 @@ slither:
 		j slither_return
 
 	slither_return:
-		lw s5, 4(sp)
-		lw s4, 8(sp)
-		lw s3, 12(sp)
-		lw s2, 16(sp)
-		lw s1, 20(sp)
-		lw s0, 24(sp)
-		lw ra, 28(sp)
-		addi sp, sp, 32
+		lw s1, 28(sp)
+		lw s0, 32(sp)
+		lw ra, 36(sp)
+		addi sp, sp, 40
 		ret
 
  read_move:
