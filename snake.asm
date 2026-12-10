@@ -34,7 +34,7 @@
 # [  /  ] hit_border()
 # [  /  ] hit_body()
 # [  /  ] check_if_eaten()
-# [  x  ] slither()
+# [  /  ] slither()
 # [  /  ] draw_horiz_border()
 # [  /  ] draw_state()
 # [  /  ] getchar()
@@ -72,15 +72,211 @@ str_length:   .asciz "Length: "
 str_score:    .asciz ", Score: "
 
 # read_move strings
-str_turn:      .asciz "Turn "
-str_e_m:       .asciz ": <enter a move> " 
-str_i_m:       .asciz "Invalid move\n"
+str_turn:     .asciz "Turn "
+str_e_m:      .asciz ": <enter a move> " 
+str_i_m:      .asciz "Invalid move\n"
+
+#str win/lose
+str_win:       .asciz "Congratulations! Your snake hass reached length 8!\n"
+str_lose:      .asciz "Game Over\n"
 
 #######################################--TEXT START--######################################
 
 .text
 
-read_move:
+winning_state:
+	li s11, 1
+	ret
+
+losing_state:
+	li s10, 1
+	ret
+
+slither:
+	addi sp, sp, -32
+	sw ra, 28(sp)
+	sw s0, 24(sp) # food_eaten
+	sw s1, 20(sp) # snake_coord
+	sw s2, 16(sp) # dir_r then tail_r
+	sw s3, 12(sp) # dir_c then tail_c
+	sw s4, 8(sp) # next_r
+	sw s5, 4(sp) # next_c
+
+	mv s2, a0
+	mv s3, a1
+	la s1, snake_coord
+
+	# int next_r = snake_coord[0] + dir_r
+	lb t0, 0(s1)
+	add s4, t0, s2
+
+	# int next_c = snake_coord[1] + dir_c
+	lb t0, 4(s1)
+	add s5, t0, s3
+
+	# condition
+	# if (hit_border(next_r, next_c) == 1 || hit_body(next_r, next_c) == 1)
+	mv a0, s4
+	mv a1, s5
+	jal ra, hit_border
+	li t0, 1
+	beq a0, t0, slither_lose
+
+	mv a0, s4
+	mv a1, s5
+	jal ra, hit_body
+	li t0, 1
+	beq a0, t0, slither_lose
+
+	# int food_eaten
+	mv a0, s4
+	mv a1, s5
+	jal ra, check_if_eaten
+	mv s0, a0
+
+	# int prev_length
+	mv t0, s6
+
+	#int tail_r = snake_coord[(prev_length - 1) * 2];
+    #int tail_c = snake_coord[(prev_length - 1) * 2 + 1];
+	addi t1, t0, -1 # t1 = prev_length - 1
+	li t2, 2
+	mul t1, t1, t2 # (prev_length - 1) * 2
+	li t3, 4
+	mul t4, t1, t3 # [(prev_length - 1) * 2] index offset bytes times by four
+	add t4, s1, t4 # snake_coord[(prev_length - 1) * 2]
+	lb t5, 0(t4) # t5 = snake_coord[(prev_length - 1) * 2]
+
+	addi t1, t1, 1 # (prev_length - 1) * 2 + 1
+	mul t6, t3 # [(prev_length - 1) * 2 + 1] index offset bytes times by four
+	add t6, s1, t6 # snake_coord[(prev_length - 1) * 2 + 1]
+	lb t6, 0(t6) # t6 = snake_coord[(prev_length - 1) * 2 + 1] 
+
+	# save prev_length to stack
+	sw t0, 0(sp)
+
+	# reuse next_r and next_c variable registers
+	mv s2, t5
+	mv s3, t6
+
+	# conditon
+	# if (food_eaten == 1 && length < MAX_SNAKE_LEN)
+	li t1, 1
+	bne s0, t1, slither_shift_body_init
+
+	li t2, 8 # hardcoded max_snake_len = 8
+	bge s6, t2, slither_shift_body_init
+
+	addi s6, s6, 1 # length++
+	addi s7, s7, 1 # score++
+
+	slither_shift_body_for_loop_init:
+		# init the values for the for loop shift body
+		lw t0, 0(sp)
+		li t1, 2
+		mul t0, t0, t1
+		addi t0, t0, -2 # int i = 2 * prev_length - 2
+
+	slither_shift_body_for_loop:
+		ble t0, zero, slither_head_move
+
+		li t1, 4
+		addi t2, t0, -2 # t2 = i - 2
+		mul t3, t2, t1 # (i - 2) * 4 convert to byte offset
+		add t3, s1, t3 # snake_coord[i - 2]
+		lb t4, 0(t3) # t4 = snake_coord[i - 2]
+
+		addi t5, t0, -1 # i - 1
+		mul t6, t5, t1 # (i - 1) * 4 convert to byte offset
+		add t6, s1, t6 # snake_coord[i - 1]
+		lb t5, 0(t6) # t5 = t5 = snake_coord[i - 1]
+
+		mul t2, t0, t1 # i * 4 offet byte
+		add t2, s1, t2 # snake_coord[i]
+		sb t4, 0(t2) # snake_coord[i] = snake_coord[i - 2];
+
+		addi t3, t0, 1 # i + 1
+		mul t3, t3, t1 # (i + 1) * 4 byte offset
+		add t3, s1, t3 # snake_coord[i + 1]
+		sb s5, 0(t3) # snake_coord[i + 1] = snake_coord[i - 1];
+
+		addi t0, t0, -2
+		j slither_shift_body_for_loop
+
+	slither_head_move:
+		#snake_coord[0] = next_r;
+		#snake_coord[1] = next_c;
+		sb s4, 0(s1)
+		sb s5, 4(s1)
+
+		# condition
+		# if (food_eaten == 1 && prev_length < MAX_SNAKE_LEN)
+		li t1, 1
+		bne s0, t1, slither_head_direction
+		lw t2, 0(sp)
+		li t3, 8
+		bge t2, t3, slither_head_direction
+
+		li t4, 2
+		mul t5, t2, t4 # prev_length * 2
+		li t6, 4
+		mul t0, t5, t6 # (prev_length * 2) * 4 offset byte
+		add t0, s1, t0 # snake_coord[prev_length * 2]
+		sb s2, 0(t0) # s2 = snake_coord[prev_length * 2]
+
+		addi t5, t5, 1 # prev_length * 2 + 1
+		mul t0, t5, t6 # (prev_length * 2 + 1) * 4 byte offset
+		add t0, s1, t0 # snake_coord[prev_length * 2 + 1]
+		sb s3, 0(t0) # s3 = snake_coord[prev_length * 2 + 1]
+
+	slither_head_direction:
+		#head_symbol = direction_symbol(dir_r, dir_c);
+		# need to get dir_r and dir_c again since it's no longer in a0 and a1
+		# dir_r = next_r - snake_coord[0]
+		# dir_c = next_c - snake_coord[1]
+
+		lb t0, 0(s1)
+		sub a0, s4, t0
+		lb t0, 4(s1)
+		sub a1, s5, t0
+		jal ra, direction_symbol
+		mv s9, a0 # update global variable for the head direction
+
+		#turn++;
+		addi s8, s8, 1
+
+		# condition
+		# if (length  >=  MAX_SNAKE_LEN)
+		li t0, 8
+		bge s6, t0, slither_win
+
+		# condition
+		# if (food_eaten == 1)
+		li t1, 1
+		bne s0, t1, slither_return
+		jal ra, spawn_food
+		j slither_return
+
+	slither_win:
+		jal ra, winning_state
+		j slither_return
+
+	slither_lose:
+		jal ra, losing_state
+		j slither_return
+
+	slither_return:
+		lw s5, 4(sp)
+		lw s4, 8(sp)
+		lw s3, 12(sp)
+		lw s2, 16(sp)
+		lw s1, 20(sp)
+		lw s0, 24(sp)
+		lw ra, 28(sp)
+		addi sp, sp, 32
+		ret
+
+ read_move:
 	addi sp, sp, -12
 	sw ra, 8(sp)
 	sw s0, 4(sp) # variable m
@@ -111,6 +307,7 @@ read_move:
 		blt s0, t0, read_move_check
 		li t0, 122 # 'z'
 		bgt s0, t0, read_move_check
+		addi s0, s0, -32
 
 		read_move_check:
 			# conditions (second if)
@@ -141,7 +338,7 @@ read_move:
 			mv a0, s0
 
 			lw s1, 0(sp)
-			lw s2, 4(sp)
+			lw s0, 4(sp)
 			lw ra, 8(sp)
 			addi sp, sp, 12
 			ret
@@ -265,7 +462,7 @@ draw_horiz_border:
     border_loop_exit:
         li a0, 43       # '+'
         ecall
-        li a0, 10       # '\n\
+        li a0, 10       # '\n\'
         ecall
         ret
 
@@ -521,9 +718,6 @@ read_line:
 		addi sp, sp, 12
 		ret
 
-state_setup:
-	# empty for now
-
 is_occupied:
 	addi sp, sp, -16
 	sw ra, 12(sp)
@@ -747,7 +941,7 @@ new_game_setup:
 	lw s1, 0(sp)
 	lw s0, 4(sp)
 	lw ra, 8(sp)
-	addi, sp, sp, 12
+	addi sp, sp, 12
 	ret
 
 clear_board:
@@ -887,16 +1081,93 @@ main:
 
 	# check the choice
 	li t1, 49 # '1'
-	beq t0, t1, new_game_setup
+	beq t0, t1, main_new_game_setup
 	li t1, 50 # '2'
-	beq t0, t1, state_setup
+	beq t0, t1, main_state_setup
+	j main_state_setup
 
-	jal ra, draw_state
+	main_new_game_setup:
+		jal ra, new_game_setup
+		j after_setups
+
+	main_state_setup:
+		jal ra, state_setup
+		j after_setups
+
+	after_setups:
+		jal ra, draw_state
 
 	game_loop: # while (1)
-		#check current state
+		jal ra, read_move
+		mv t0, a0
 
+		# conditons
+		# if move == 'X'
+		li t1, 88 
+		beq t0, t1, end_game
 
+		check_w:
+			# if move == 'W'
+			li t1, 87
+			bne t0, t1, check_a
+			li a0, -1
+			li a1, 0
+			jal ra, slither
+			j after_move
+
+		check_a:
+			# if move == 'A'
+			li t1, 65
+			bne t0, t1, check_s
+			li a0, 0
+			li a1, -1
+			jal ra, slither
+			j after_move
+
+		check_s:
+			# if move == 'S'
+			li t1, 83
+			bne t0, t1, check_d
+			li a0, 1
+			li a1, 0
+			jal ra, slither
+			j after_move
+
+		check_d:
+			# if move == 'D'
+			li t1, 68
+			bne t0, t1, after_move
+			li a0, 0
+			li a1, 1
+			jal ra, slither
+			j after_move
+
+	after_move:
+		jal ra, draw_state
+
+		# condition
+		# if game_won
+		bne s11, zero, print_win
+		bne s10, zero, print_lose
+		j check_game_condition
+
+	print_win:
+		la a0, str_win
+		li a7, 4
+		ecall
+		j check_game_condition
+
+	print_lose:
+		la a0, str_lose
+		li a7, 4
+		ecall
+		j check_game_condition
+
+	check_game_condition:
+		# condition
+		li t0, 1
+		beq s10, t0, end_game
+		beq s11, t0, end_game
 
 		j game_loop
 
