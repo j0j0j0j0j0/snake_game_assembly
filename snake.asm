@@ -773,13 +773,13 @@ black_box_seed_mixing:
 	li t0, 123412
 	add s5, s5, t0
 
-	slli t0, t5, 6
+	slli t0, s5, 6
 	xor s5, s5, t0
 
 	li t0, 512452
 	mul s5, s5, t0
 
-	slli t0, t5, 7
+	slli t0, s5, 7
 	xor s5, s5, t0
 
 	# if seed is negative turn to positive
@@ -806,16 +806,19 @@ spawn_food:
 		bge s0, t6, spawn_food_return
 
 		jal ra, black_box_seed_mixing
+		srli t1, s5, 16
 
-		# get r can be changed if you have a better way to get a value from (0 - 8)
-		li t0, 8 # use for remainder the get a guaranteed 0 - 8 value
-		rem s1, s5, t0
+		# get r can be changed if you have a better way to get a value from (0 - 7)
+		li t0, 8 # use for remainder the get a guaranteed 0 - 7 value
+		rem s1, t1, t0
 		bge s1, zero, valid_r
 		add s1, s1, t0
 
 		valid_r: # goes to here if r is valid
-			# get c can be changed if you have a better way to get a value from (0 - 8)
-			div t1, s5, t0
+			# get c can be changed if you have a better way to get a value from (0 - 7)
+			jal ra, black_box_seed_mixing
+			srli t1, s5, 13
+			li t0, 8
 			rem s2, t1, t0
 			bge s2, zero, valid_c
 			add s2, s2, t0
