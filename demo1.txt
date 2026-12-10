@@ -1,0 +1,13 @@
+Demo 1 input cheatsheet
+
+1
+D
+s
+d
+d
+f # invalid
+d
+cs21 #invalid
+w
+W
+x
