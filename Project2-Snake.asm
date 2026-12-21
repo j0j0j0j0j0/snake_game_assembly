@@ -402,83 +402,56 @@ led_draw:
         bge  t1, t2, led_return
         add  t3, s0, t1
         lb   t3, 0(t3)  # board[i]
-        li   t4, 0               # black : empty
+        li   t4, 0x0000A0FF      # if empty : blue
         li   t5, 46
         beq  t3, t5, led_store
-        li   t4, 0x00FF0000      # red : food
+        li   t4, 0x00FF0000      # if food : red
         li   t5, 42
         beq  t3, t5, led_store
-        li   t4, 0x00008000      # dark green : body
+        li   t4, 0x00008000      # if body : dark green
         li   t5, 79
         beq  t3, t5, led_store
-        li   t4, 0x0000FF00      # bright green : head
+        li   t4, 0x0000FF00      # else head : light green
     led_store:
+        # color in t4
         # led address = LED_BASE + i * 4
         slli t6, t1, 2
         add  t6, t6, t0
         sw   t4, 0(t6)
         addi t1, t1, 1
-        j    led_loop
+        j led_loop
     led_return:
         ret
 
 draw_state:
     addi sp, sp, -4
-    sw ra, 0(sp)
+    sw   ra, 0(sp)
 
-	call clear_board
-	mv a0, s3
-    mv a1, s4
+    call clear_board
+    mv   a0, s3
+    mv   a1, s4
     call insert_food
     call insert_snake
-    call draw_horiz_border
-    li a7, 11
-    li t0, 0            # r
-    li t6, 8            # ROWS
-    row_loop:
-        bge t0, t6, row_done
-        li a0, 124                  # '|'
-        ecall
-        li a0, 32                   # ' '
-        ecall
-        li t1, 0                    # c
-    col_loop:
-        bge t1, t6, col_done
-        slli t2, t0, 3              # r * 8
-        add t2, t2, t1              # + c
-        add t2, t2, s0              # s0 = board pointer
-        lb a0, 0(t2)
-        ecall
-        li a0, 32                   # ' '
-        ecall
-        addi t1, t1, 1
-        j col_loop
-    col_done:
-        li a0, 124
-        ecall
-        li a0, 10
-        ecall
-        addi t0, t0, 1
-        j row_loop
-    row_done:
-        call draw_horiz_border
-        la a0, str_length
-        li a7, 4
-        ecall
-        mv a0, s6
-        li a7, 1
-        ecall
-        la a0, str_score
-        li a7, 4
-        ecall
-        mv a0, s7
-        li a7, 1
-        ecall
-        li a7, 11
-        li a0, 10
-        ecall
+    call led_draw
 
-	lw ra, 0(sp)
+    # print in console Length / Score
+    la   a0, str_length
+    li   a7, 4
+    ecall
+    mv   a0, s6
+    li   a7, 1
+    ecall
+    la   a0, str_score
+    li   a7, 4
+    ecall
+    mv   a0, s7
+    li   a7, 1
+    ecall
+    li   a7, 11
+    li   a0, 10
+    ecall
+
+    lw   ra, 0(sp)
     addi sp, sp, 4
     ret
 
