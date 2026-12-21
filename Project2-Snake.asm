@@ -394,6 +394,34 @@ insert_food:
     insert_food_return:
         ret
 
+led_draw:
+    li   t0, LED_MATRIX_0_BASE
+    li   t1, 0  # i
+    li   t2, 64
+    led_loop:
+        bge  t1, t2, led_return
+        add  t3, s0, t1
+        lb   t3, 0(t3)  # board[i]
+        li   t4, 0               # black : empty
+        li   t5, 46
+        beq  t3, t5, led_store
+        li   t4, 0x00FF0000      # red : food
+        li   t5, 42
+        beq  t3, t5, led_store
+        li   t4, 0x00008000      # dark green : body
+        li   t5, 79
+        beq  t3, t5, led_store
+        li   t4, 0x0000FF00      # bright green : head
+    led_store:
+        # led address = LED_BASE + i * 4
+        slli t6, t1, 2
+        add  t6, t6, t0
+        sw   t4, 0(t6)
+        addi t1, t1, 1
+        j    led_loop
+    led_return:
+        ret
+
 draw_state:
     addi sp, sp, -4
     sw ra, 0(sp)
