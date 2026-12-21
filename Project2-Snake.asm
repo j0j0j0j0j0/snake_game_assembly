@@ -1,5 +1,5 @@
 # SNAKE GAME IN RISC V
-# CS 21 Project
+# CS 21 Project 2
 # by Allen D. Melican & Enjoce C. Lampa
 
 # Register Conventions:
@@ -20,32 +20,6 @@
 #       s9 : head_symbol
 #       s10 : game_over
 #       s11 : game_won
-
-# Translation Checklist (x not done, / done):
-
-# [  /  ] clear_board()
-# [  /  ] idx()
-# [  /  ] direction_symbol()
-# [  /  ] insert_snake()
-# [  /  ] black_box_seed_mixing()
-# [  /  ] insert_food()
-# [  /  ] is_occupied()
-# [  /  ] spawn_food()
-# [  /  ] hit_border()
-# [  /  ] hit_body()
-# [  /  ] check_if_eaten()
-# [  /  ] slither()
-# [  /  ] draw_horiz_border()
-# [  /  ] draw_state()
-# [  /  ] getchar()
-# [  /  ] read_char()
-# [  /  ] read_menu_choice()
-# [  /  ] read_move()
-# [  /  ] read_line()
-# [  /  ] parse_digits()
-# [  /  ] new_game_setup()
-# [  /  ] state_setup()
-# [  /  ] main()
 
 #####################################--DATA START--######################################
 
@@ -73,7 +47,7 @@ str_score:    .asciz ", Score: "
 
 # read_move strings
 str_turn:     .asciz "Turn "
-str_e_m:      .asciz ": <enter a move> " 
+str_e_m:      .asciz ": <enter a move> "
 str_i_m:      .asciz "Invalid move\n"
 
 #str win/lose
@@ -99,7 +73,7 @@ slither:
 	sw s0, 32(sp) # food_eaten
 	sw s1, 28(sp) # snake_coord
 	sw t2, 24(sp) # dir_r
-	sw t0, 20(sp) # dir_c 
+	sw t0, 20(sp) # dir_c
 	sw t4, 16(sp) # next_r
 	sw s5, 12(sp) # next_c
 	sw t2, 8(sp)  # tail_r
@@ -339,11 +313,6 @@ slither:
 			addi sp, sp, 12
 			ret
 
-idx: # return row * COLS + col;
-	li t0, 8
-	mul t1, a0, t0
-	add a0, t1, a1
-	ret
 
 direction_symbol:
 	# if (dir_r == -1 && dir_c == 0)
@@ -408,58 +377,21 @@ insert_snake:
 		ret
 
 insert_food:
-	addi sp, sp, -16
-	sw ra, 12(sp)
-	sw s0, 8(sp)
-	sw s1, 4(sp)
-	sw s2, 0(sp)
+	li   t0, 8
+    # if 0 <= r, c < 8
+    blt  a0, zero, insert_food_return
+    blt  a1, zero, insert_food_return
+    bge  a0, t0, insert_food_return
+    bge  a1, t0, insert_food_return
 
-	li t0, 8
+    # board[r * 8 + c] = *
+    slli t1, a0, 3
+    add  t1, t1, a1
+    add  t1, t1, s0
+    li   t2, 42             # '*'
+    sb   t2, 0(t1)
 
-	# conditions: (food_r >= 0 && food_c >= 0 && food_r < ROWS && food_c < COLS)
-	blt a0, zero, insert_food_return
-	blt a1, zero, insert_food_return
-	bge a0, t0, insert_food_return
-	bge a1, t0, insert_food_return
-
-	mv s1, a0
-	mv s2, a1
-
-	mv a0, s1
-	mv a1, s2
-	jal ra, idx
-
-	add t1, s0, a0 # board[idx] or board[row * COLS + col]
-	li t2, 42 # '*'
-	sb t2, 0(t1)
-
-	insert_food_return:
-		lw s2, 0(sp)
-		lw s1, 4(sp)
-		lw s0, 8(sp)
-		lw ra, 12(sp)
-		addi sp, sp, 16
-		ret
-
-draw_horiz_border:
-
-    li a7, 11           # System call for print character
-    li a0, 43           # '+'
-    ecall
-    li t0, 0            # i
-    li t1, 17           # COLS * 2 + 1
-    border_loop:
-        bge t0, t1, border_loop_exit
-        li a0, 45       # '-'
-        ecall
-        addi t0, t0, 1
-        j border_loop
-
-    border_loop_exit:
-        li a0, 43       # '+'
-        ecall
-        li a0, 10       # '\n\'
-        ecall
+    insert_food_return:
         ret
 
 draw_state:
@@ -1111,7 +1043,7 @@ main:
 
 		# conditons
 		# if move == 'X'
-		li t1, 88 
+		li t1, 88
 		beq t0, t1, end_game
 
 		check_w:
